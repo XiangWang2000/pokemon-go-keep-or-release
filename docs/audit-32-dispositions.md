@@ -115,7 +115,8 @@ IV 計算機上方加明示：「這臺計算機衡量『你手上這隻個體�
 證據：曾實際抓到 `staraptor_shadow` 誤判 tier3（flying 分榜 95）→ judge 修正後回歸綠；audit exit 0。
 
 ### L05 CI／部署驗收缺口 — **confirmed**
-新增 `.github/workflows/ci.yml`：`npm test` → build 重跑零 diff（可重現）→ bump 重跑零 diff（快取 hash 冪等）→ 全部 JS `node --check`。CI 只檢驗，不做任何部署（gh-pages 仍人工）。
+新增 `.github/workflows/ci.yml`：`npm test` → build 重跑後 `node tools/check_repro.js`（除 `meta.date` 外零差異）→ bump 重跑零 diff（快取 hash 冪等）→ 全部 JS `node --check`。CI 只檢驗，不做任何部署（gh-pages 仍人工）。
+（後續修正：原本用 `git diff --exit-code` 比對 `data.json`，但 `meta.date` 是建置日，提交隔天必產生差異 → 主分支 CI 假失敗；改為 `check_repro.js` 只允許建置日不同。）
 證據：workflow 檔案內容；本機等價指令（build/bump 重跑零 diff）已操作通過。
 
 ### L06 收藏只是形態標記 — **confirmed（部分）；逐隻名冊列後續**

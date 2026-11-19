@@ -58,10 +58,12 @@ node tools/bump.js
 `tools/parse_max.js`（R10）拆出純函式 `parseMaxEntries`／`buildIndex` 供整合測試直接呼叫；
 `tools/audit_data.js` 支援 `argv[2]` 資料檔路徑，反向稽核即靠它注入假資料驗證攔截。
 `cups` 由 R02 起也改為 fail-fast：缺檔影響「限制盃人選」評級 → 中止建置（不再降級為警告）。
+`node tools/check_repro.js`＝建置可重現檢查：重跑 build 後與 `HEAD` 比對，僅允許 `meta.date`（建置日）不同。
+CI 以此取代 `git diff --exit-code`——建置日每天都會變，直接 diff 會讓主分支在提交隔天必定失敗（與資料正確性無關）。
 
 ```jsonc
 // package.json
-{ "scripts": { "build": "node tools/build_data.js", "test": "node tools/test_core.js && node tools/test_integration.js && node tools/audit_data.js", "test:core": "node tools/test_core.js", "test:integration": "node tools/test_integration.js", "audit": "node tools/audit_data.js" } }
+{ "scripts": { "build": "node tools/build_data.js", "test": "node tools/test_core.js && node tools/test_integration.js && node tools/audit_data.js", "test:core": "node tools/test_core.js", "test:integration": "node tools/test_integration.js", "audit": "node tools/audit_data.js", "check:repro": "node tools/check_repro.js" } }
 ```
 
 核心計算（CPM／IV 排名／PvE 能量循環／極巨攻擊速率／搜尋字串／esc）統一放在 `site/js/core.js`：

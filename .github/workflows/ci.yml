@@ -23,10 +23,10 @@ jobs:
       - name: 核心單元測試＋資料稽核（npm test = test_core + audit_data）
         run: npm test
 
-      - name: 資料建置可重現（重跑 build 後不得產生 diff）
+      - name: 資料建置可重現（重跑 build 後除 meta.date 外不得有差異）
         run: |
           node tools/build_data.js
-          git diff --exit-code -- site/data/data.json
+          node tools/check_repro.js
 
       - name: 快取版本 hash 冪等（重跑 bump 後不得產生 diff）
         run: |
