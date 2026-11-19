@@ -2,6 +2,7 @@
  * bump.js — 發布快取清理工：以「檔案內容 SHA256 前 10 碼」重寫 index.html 的 ?v= 查詢參數。
  * 內容沒變 → hash 不變 → 版本參數不動（冪等）；內容變了 → 瀏覽器快取自動失效。
  * 覆蓋：css/style.css、js/core.js、js/app.js；app.js 內的 data.json 查詢參數依 data hash 更新。
+ * data.json 例外：雜湊排除 meta.date（建置日），否則每天重建都會讓 hash 變動、CI 假失敗。
  * 用法：node tools/bump.js（部署 subtree push 之前跑）
  */
 const fs = require('fs');
@@ -25,7 +26,13 @@ const dataPath = path.join(site, 'data', 'data.json');
 
 // 先用 data.json hash 更新 app.js 內的 data 查詢參數，再算 app.js 自己的 hash
 let appJs = fs.readFileSync(jsPath, 'utf8');
-const dataHash = hashFile(dataPath);
+// meta.date 是建置日，每天重跑 build 都會變；雜湊排除它，否則主分支 CI 重跑 build 後 hash 必變（假失敗）
+const hashData = f => {
+  const o = JSON.parse(fs.readFileSync(f, 'utf8'));
+  if (o.meta) delete o.meta.date;
+  return crypto.createHash('sha256').update(JSON.stringify(o), 'utf8').digest('hex').slice(0, 10);
+};
+const dataHash = hashData(dataPath);
 const appJs2 = appJs.replace(/data\/data\.json\?v=[^']+/, `data/data.json?v=${dataHash}`);
 fs.writeFileSync(jsPath, appJs2);
 const coreHash = coreHashSafe();

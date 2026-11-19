@@ -11,7 +11,7 @@ python -m http.server 8600 --directory site
 # 然後開 http://localhost:8600/
 ```
 
-**改到 `app.js`／`style.css`／`data.json` 後，出版前跑 `node tools/bump.js`**——它把三個參數改成「檔案內容 SHA256 前 10 碼」（內容沒變 hash 不變、可重跑；內容變了自動失效瀏覽器快取）。
+**改到 `app.js`／`style.css`／`data.json` 後，出版前跑 `node tools/bump.js`**——它把三個參數改成「檔案內容 SHA256 前 10 碼」（內容沒變 hash 不變、可重跑；內容變了自動失效瀏覽器快取）。`data.json` 的雜湊**排除 `meta.date`**（建置日每天變，算進去會讓重跑 build 後 hash 必定改變）。
 R01：hash 前先正規化（去 BOM＋CRLF→LF），checkout 換行符差異不再造成假 hash 變化。不再手動累加版本數字。
 
 **提交訊息約定**（2026-11-04 起）：一次工作批次＝一個提交；訊息＝主旨在第一行＋逐項清單 `- `，讓人不用點開就知道改了什麼；不寫相互不可讀的批次代號版本（如「第五批 v=18」）。歷史不再逐小修堆疊。
