@@ -94,7 +94,7 @@ CI 以此取代 `git diff --exit-code`——建置日每天都會變，直接 di
 | go_names_zhtw.json | GO 遊戲內繁中譯名表 | tools/build_go_names.js |
 | names_zh_hant.json | 主系列官方繁中譯名（基礎表） | （sindresorhus/pokemon） |
 | cpm.json | CP 倍率表 | tools/archive/inspect_pokeminers.js 解析 |
-| moves_zh.json | 招式官方繁中譯名（可選） | tools/fetch_moves_zh.js |
+| moves_zh.json | 招式官方繁中譯名（可選，鍵為大寫 GO moveId） | tools/refetch_moves.js |
 | wwm_*.json | WatWowMap masterfile／並用地圖資料 | （原始下載） |
 
 ## 判定規則細節

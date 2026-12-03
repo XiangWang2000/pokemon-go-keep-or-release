@@ -12,8 +12,5 @@
     "check:repro": "node tools/check_repro.js"
   },
   "keywords": [],
-  "type": "commonjs",
-  "dependencies": {
-    "opencc-js": "^1.4.2"
-  }
+  "type": "commonjs"
 }
