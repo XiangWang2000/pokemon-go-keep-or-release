@@ -43,6 +43,7 @@ jobs:
           node --check tools/parse_max.js
           node --check tools/html_to_md_max.js
           node --check tools/bump.js
+          node --check tools/check_repro.js
           node --check tools/diff_tiers.js
           node --check tools/fetch_go_gm.js
           node --check tools/fetch_cup_rankings.js

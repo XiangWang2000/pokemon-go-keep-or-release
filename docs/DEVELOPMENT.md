@@ -29,6 +29,9 @@ R01：hash 前先正規化（去 BOM＋CRLF→LF），checkout 換行符差異�
 ```powershell
 # 1. 重新下載原始資料（原始檔已在的話可跳過）
 #    data/pvpoke_gamemaster.json、data/pvpoke_{500,1500,2500,10000}.json
+#    下載路徑（PvPoke 站上資料位置，2026-12 補記）：
+#      https://pvpoke.com/data/gamemaster.json
+#      https://pvpoke.com/data/rankings/all/overall/rankings-{500,1500,2500,10000}.json
 #    來源見下方「資料夾檔案索引」與 README 的「資料與免責」
 # 2. 抽取 GO GameMaster 的 PvE 招式數據＋進化方向＋極巨招式（VN_BM_*）屬性（遊戲改版後建議重跑）
 node tools/fetch_go_gm.js
@@ -40,6 +43,8 @@ node tools/fetch_cup_rankings.js
 node tools/html_to_md_max.js <另存的.html> data/_max_db.md
 #    c. 解析出 data/max.json（含 fetched 撈取日）
 node tools/parse_max.js
+# 4b. 稽核報「缺圖示」時更新 uicons 檔名清單（新形態／新 Mega 常缺）
+node tools/fetch_uicons_filelist.js
 # 5. 重建＋驗證
 node tools/build_data.js
 npm test

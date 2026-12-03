@@ -219,7 +219,8 @@ if (cupData && cupData.fetched) {
   if (age > CUP_FRESH_DAYS) {
     cupStale = true;
     console.log(`⚠️ 盃賽榜已 ${age} 天未重抓（>${CUP_FRESH_DAYS} 天）——本建置不把它當現行榜影響評級：限制盃升級／NFE 盃前 10 保護關閉（node tools/fetch_cup_rankings.js 重抓）`);
-    metaIncomplete.push(`盃賽榜過期 ${age} 天（>45 天）——已停用「限制盃人選」評級升級，只留榜單註記`);
+    // 只寫抓取日、不寫「幾天」：天數會隨當天日期變動，讓資料每天重建都不同（可重現性檢查／快取 hash 假失敗）
+    metaIncomplete.push(`盃賽榜過期（抓取日 ${cupData.fetched}，已逾 ${CUP_FRESH_DAYS} 天）——已停用「限制盃人選」評級升級，只留榜單註記`);
   }
 }
 const cupIndexMap = {};
@@ -447,6 +448,7 @@ const MAX_GMAX_MOVE = {
   rillaboom: 'gmax_drumsolo', cinderace: 'gmax_fireball', inteleon: 'gmax_hydrosnipe',
   toxtricity_amped: 'gmax_stun_shock', toxtricity_low_key: 'gmax_stun_shock',
   grimmsnarl: 'gmax_snooze',
+  duraludon: 'gmax_depletion', // 2026-12 上游改標：pokemondb 由 D-Max 改列 G-Max（G-Max Depletion，龍屬）
 };
 // R16：特殊 Max 參戰者——官方 Crowned 能量公告明寫：Crowned Sword Zacian／Crowned Shield
 // Zamazenta「可參加 Max Battles despite not being able to Dynamax or Gigantamax」，

@@ -28,7 +28,9 @@ const dataPath = path.join(site, 'data', 'data.json');
 let appJs = fs.readFileSync(jsPath, 'utf8');
 // meta.date 是建置日，每天重跑 build 都會變；雜湊排除它，否則主分支 CI 重跑 build 後 hash 必變（假失敗）
 const hashData = f => {
-  const o = JSON.parse(fs.readFileSync(f, 'utf8'));
+  let s = fs.readFileSync(f, 'utf8');
+  if (s.charCodeAt(0) === 0xFEFF) s = s.slice(1); // 去 BOM，與 hashFile 的輸入正規化一致
+  const o = JSON.parse(s);
   if (o.meta) delete o.meta.date;
   return crypto.createHash('sha256').update(JSON.stringify(o), 'utf8').digest('hex').slice(0, 10);
 };

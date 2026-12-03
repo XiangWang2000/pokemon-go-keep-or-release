@@ -1,5 +1,5 @@
 {
- "fetched": "2026-11-06",
+ "fetched": "2026-12-03",
  "venusaur": {
   "dm": true,
   "dmg": true,
@@ -101,6 +101,12 @@
   "dmg": true,
   "name": "Grimmsnarl",
   "species": "grimmsnarl"
+ },
+ "duraludon": {
+  "dm": true,
+  "dmg": true,
+  "name": "Duraludon",
+  "species": "duraludon"
  },
  "toxtricity_amped": {
   "dm": true,
@@ -720,6 +726,18 @@
   "name": "Hydreigon",
   "species": "hydreigon"
  },
+ "espurr": {
+  "dm": true,
+  "dmg": false,
+  "name": "Espurr",
+  "species": "espurr"
+ },
+ "meowstic": {
+  "dm": true,
+  "dmg": false,
+  "name": "Meowstic",
+  "species": "meowstic"
+ },
  "inkay": {
   "dm": true,
   "dmg": false,
@@ -767,6 +785,18 @@
   "dmg": false,
   "name": "Drampa",
   "species": "drampa"
+ },
+ "meltan": {
+  "dm": true,
+  "dmg": false,
+  "name": "Meltan",
+  "species": "meltan"
+ },
+ "melmetal": {
+  "dm": true,
+  "dmg": false,
+  "name": "Melmetal",
+  "species": "melmetal"
  },
  "grookey": {
   "dm": true,
@@ -882,12 +912,6 @@
   "name": "Falinks",
   "species": "falinks"
  },
- "duraludon": {
-  "dm": true,
-  "dmg": false,
-  "name": "Duraludon",
-  "species": "duraludon"
- },
  "zacian_crowned_sword": {
   "dm": true,
   "dmg": false,
@@ -911,6 +935,18 @@
   "dmg": false,
   "name": "Urshifu",
   "species": "urshifu_single_strike"
+ },
+ "regidrago": {
+  "dm": true,
+  "dmg": false,
+  "name": "Regidrago",
+  "species": "regidrago"
+ },
+ "meowstic_female": {
+  "dm": true,
+  "dmg": false,
+  "name": "Meowstic",
+  "species": "meowstic_female"
  },
  "urshifu_rapid_strike": {
   "dm": true,
