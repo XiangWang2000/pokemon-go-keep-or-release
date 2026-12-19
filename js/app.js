@@ -735,7 +735,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.
   el.id = 'loadingState';
   grid.appendChild(el);
 }
-fetch('data/data.json?v=36c28e39f0').then(r => {
+fetch('data/data.json?v=3a061e3e26').then(r => {
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.json();
 }).then(d => {
