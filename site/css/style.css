@@ -149,6 +149,8 @@ h1 .sub { color: var(--muted); font-size: 12px; font-weight: 400; margin-left: 8
 .guidebody > p, .guidebody > ol { max-width: 62em; }
 #guide .guidebody ol { margin: 6px 0; padding-left: 20px; }
 #guide .guidebody p { margin: 8px 0 0; }
+.guidebody a { color: var(--softkeep); text-underline-offset: 2px; }
+.guidebody a:hover { color: var(--accent); }
 #guide .gloss {
   display: grid; grid-template-columns: 1fr 1fr; gap: 1px 16px;
   margin: 6px 0 0; padding: 0; list-style: none; font-size: 12px;
@@ -225,6 +227,15 @@ table.stats td:last-child b { color: var(--text); }
 .why li { margin-bottom: 3px; }
 .why li::marker { color: var(--accent); }
 .ivref { font-size: 12px; color: var(--muted); line-height: 1.6; }
+#detail .srcline {
+  margin: 8px 0 0; padding-top: 6px; border-top: 1px dashed var(--line);
+  font-size: 11px; color: var(--muted); line-height: 1.6;
+}
+#detail .srcline a {
+  color: var(--softkeep); text-decoration: underline; text-decoration-color: rgba(77, 157, 224, .45);
+  text-underline-offset: 2px;
+}
+#detail .srcline a:hover { color: var(--accent); text-decoration-color: currentColor; }
 .ivlines { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
 .ivbox {
   background: #2c3650; border-radius: var(--r-md); padding: 6px 10px; text-align: center;

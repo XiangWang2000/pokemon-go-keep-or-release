@@ -230,15 +230,35 @@ if (cupData) cupData.cups.forEach((c, i) => { cupIndexMap[c.key] = i; cupMeta.pu
 // ---------- 招式 ----------
 const TYPE_ZH = { normal: '一般', fire: '火', water: '水', electric: '電', grass: '草', ice: '冰', fighting: '格鬥', poison: '毒', ground: '地面', flying: '飛行', psychic: '超能力', bug: '蟲', rock: '岩石', ghost: '幽靈', dragon: '龍', dark: '惡', steel: '鋼', fairy: '妖精' };
 const moves = {};
+// PvPoke 變體 id 不在 PokeAPI：屬性變體加〈屬性〉；一口飛彈加〈獵物〉；固定前後綴查基底招
+const MOVE_TYPE_VARIANTS = [
+  ['WEATHER_BALL_', 'WEATHER_BALL'],
+  ['TECHNO_BLAST_', 'TECHNO_BLAST'],
+  ['AURA_WHEEL_', 'AURA_WHEEL'],
+];
+const GULP_MISSILE_TARGET_ZH = { ARROKUDA: '刺梭魚', PIKACHU: '皮卡丘' };
 for (const mv of gm.moves) {
   let zh = moveZh[mv.moveId] || '';
   if (!zh) {
+    const id = mv.moveId;
     // PvPoke 專屬變體 fallback
-    if (mv.moveId.startsWith('HIDDEN_POWER_')) zh = '覺醒力量〈' + TYPE_ZH[mv.type] + '〉';
-    else if (mv.moveId.endsWith('_PLUS') && moveZh[mv.moveId.replace('_PLUS', '')]) zh = moveZh[mv.moveId.replace('_PLUS', '')] + '＋';
-    else if (moveZh[mv.moveId.split('_')[0].toUpperCase()] && mv.type && mv.moveId.includes('_')) {
-      const base = mv.moveId.replace('_' + mv.type.toUpperCase(), '');
-      zh = (moveZh[base] || '') + '〈' + TYPE_ZH[mv.type] + '〉';
+    if (id.startsWith('HIDDEN_POWER_')) zh = '覺醒力量〈' + TYPE_ZH[mv.type] + '〉';
+    else if (id.endsWith('_PLUS') && moveZh[id.replace('_PLUS', '')]) zh = moveZh[id.replace('_PLUS', '')] + '＋';
+    else if (id.startsWith('GULP_MISSILE_')) {
+      const tgt = GULP_MISSILE_TARGET_ZH[id.slice('GULP_MISSILE_'.length)];
+      zh = '一口飛彈' + (tgt ? '〈' + tgt + '〉' : '');
+    } else if (id.startsWith('AEGISLASH_CHARGE_') && moveZh[id.slice('AEGISLASH_CHARGE_'.length)]) {
+      zh = moveZh[id.slice('AEGISLASH_CHARGE_'.length)];
+    } else if (id.endsWith('_BLASTOISE') && moveZh[id.replace(/_FAST_BLASTOISE$|_BLASTOISE$/, '')]) {
+      zh = moveZh[id.replace(/_FAST_BLASTOISE$|_BLASTOISE$/, '')];
+    } else {
+      const variant = MOVE_TYPE_VARIANTS.find(([prefix]) => id.startsWith(prefix));
+      if (variant && moveZh[variant[1]] && TYPE_ZH[mv.type]) {
+        zh = moveZh[variant[1]] + '〈' + TYPE_ZH[mv.type] + '〉';
+      } else if (moveZh[id.split('_')[0].toUpperCase()] && mv.type && id.includes('_')) {
+        const base = id.replace('_' + mv.type.toUpperCase(), '');
+        zh = (moveZh[base] || '') + '〈' + TYPE_ZH[mv.type] + '〉';
+      }
     }
   }
   moves[mv.moveId] = {
@@ -529,7 +549,9 @@ for (const p of gm.pokemon) {
   const pvp = {};
   for (const L of LEAGUES) {
     const e = ranks[L][p.speciesId];
-    pvp[L] = e ? { r: e.r, rating: e.rating, mv: e.moveset || undefined } : null; // mv＝PvPoke 推薦招式組合 [快, 蓄1, 蓄2]
+    // PvPoke 用 'none' 佔位「沒有第二蓄力招式」→ 濾掉，不讓哨兵值進到前端招式 chip
+    const mv = e && e.moveset ? e.moveset.filter(m => m && m !== 'none') : [];
+    pvp[L] = e ? { r: e.r, rating: e.rating, mv: mv.length ? mv : undefined } : null; // mv＝PvPoke 推薦招式組合 [快, 蓄1, 蓄2]
   }
 
   // 建議保留 IV：PvPoke defaultIVs——**模擬時的預設 IV，不是枚舉出的體質 Rank 1**（R25 反例：
@@ -869,7 +891,7 @@ function judge(e) {
     // 只以取得稀少性補足說明，不再以錯誤的「回歸可再捕」前提降級
     tier = 0;
     reasons.push('傳說寶可夢：每個帳號只能捕獲一次（2025-08 Max Finale 首發；2026-11 Dynamax Trails 起錯過者可經 GO Pass 補捕，已捕帳號改發 100 顆糖果、不會有第二次遭遇）');
-    reasons.push('Max Battle 特殊參戰者：不能 Dynamax，極巨攻擊＝專屬招式 Dynamax Cannon（龍屬、G-Max 威力級）；此招式場外另有效果——Max 招式全隊升 1 級 10 分鐘（5,000 星塵＋30 糖）');
+    reasons.push('Max Battle 特殊參戰者：不能 Dynamax，極巨攻擊＝專屬招式 ' + ((moves.DYNAMAX_CANNON && moves.DYNAMAX_CANNON.n) || '極巨炮') + '（龍屬、G-Max 威力級）；此招式場外另有效果——Max 招式全隊升 1 級 10 分鐘（5,000 星塵＋30 糖）');
     rankReason(10000, 100) || rankReason(2500, 100);
   } else if (e.megas) {
     tier = 0;

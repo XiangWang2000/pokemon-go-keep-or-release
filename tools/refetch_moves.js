@@ -5,6 +5,8 @@ const https = require('https');
 
 const gm = JSON.parse(fs.readFileSync('data/pvpoke_gamemaster.json', 'utf8'));
 const moveIds = gm.moves.map(m => m.moveId);
+// PvPoke moveId 與 PokeAPI slug 的已知例外（super-power 不存在，正式 slug 為 superpower）
+const SLUG_OVERRIDE = { SUPER_POWER: 'superpower' };
 console.log('moves to fetch:', moveIds.length);
 
 function getJson(url, redirects = 0) {
@@ -28,7 +30,7 @@ function getJson(url, redirects = 0) {
   const out = {};
   let ok = 0, notFound = [], fail = [];
   for (const id of moveIds) {
-    const slug = id.replace(/_/g, '-').toLowerCase();
+    const slug = SLUG_OVERRIDE[id] || id.replace(/_/g, '-').toLowerCase();
     try {
       const mv = await getJson('https://pokeapi.co/api/v2/move/' + slug);
       const zh = (mv.names || []).find(n => /^zh-hant$/i.test(n.language?.name))?.name

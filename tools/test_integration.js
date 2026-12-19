@@ -15,7 +15,7 @@
  *          特殊參戰者兩者皆不適用（無限定詞＋warning）
  *   - R10：parse_max 合併語意——先 D-Max 後 G-Max 也能補上 dmg（順序反轉不變）
  * 用法：node tools/test_integration.js（需先 node tools/build_data.js）
- * 目前 114 項。
+ * 目前 126 項。
  */
 const fs = require('fs');
 const os = require('os');
@@ -264,7 +264,7 @@ console.log('\n[UI] 複製流程與文案接線（來源碼核對——UI 行為
   t('R24+ Esc 冒泡防護：copyWarn 開啟時不關詳情頁', /Escape' && !document\.getElementById\('copyWarn'\)\.open\) closeDetail\(\)/.test(appSrc));
   // R23：special Max 詳情頁不再自相矛盾
   t('R23 special 同池＝Max Battle 可參戰者（不再寫「可極巨化型態內」）', appSrc.includes("f.dmx.mode === 'special' ? 'Max Battle 可參戰者' : '可極巨化型態'"));
-  t('R23 special 威力說明分尺度（D-Max 級 350／G-Max 級 450）', appSrc.includes('G-Max 尺度)') ? true : appSrc.includes('G-Max 尺度') && appSrc.includes('D-Max 尺度') && appSrc.includes('Dynamax Cannon'));
+  t('R23 special 威力說明分尺度（D-Max 級 350／G-Max 級 450）', appSrc.includes('G-Max 尺度') && appSrc.includes('D-Max 尺度') && appSrc.includes('SPECIAL_MAX_MOVE'));
   t('R23 舊「只有極巨化／超極巨化個體能出戰」已改為分池開頭', appSrc.includes('Max Battle 的參戰者除了極巨化／超極巨化個體'));
   // R25：defaultIVs 不再叫 Rank 1
   t('R25 UI 不再把 defaultIVs 稱為 Rank 1', appSrc.includes('PvPoke 預設 IV') && !appSrc.includes('rank1 參考 IV'));
@@ -404,6 +404,54 @@ console.log('\n[進化線] 顯示進化線型態：真資料分組與 UI 接線'
   t('勾選後以進化線 dex 集合篩選（未勾選照舊走 matchesSearch）', /filtr\.evo && EVO_LINES/.test(appSrc) && /passFilter\(f, evoDexes\)/.test(appSrc) && /evoDexes \? evoDexes\.has\(f\.dex\) : matchesSearch\(f, s\)/.test(appSrc));
   t('勾選框樣式有別於搜尋框（checkbox 覆寫 .controls input）', /\.controls input\[type="checkbox"\]/.test(css) && /\.controls \.evotoggle/.test(css));
   t('進化線勾選狀態隨 filtr 持久化', /evo: false/.test(appSrc) && /filtr\.evo = e\.target\.checked; saveFiltr\(\)/.test(appSrc));
+}
+
+/* ---------- 招式繁中譯名與詳細頁來源連結 ---------- */
+console.log('\n[招式譯名／來源] 全部招式與引用為繁中、來源連結安全外開');
+{
+  const hasHan = s => /[\u4e00-\u9fff]/.test(s || '');
+  const ascii = Object.entries(d.moves).filter(([id, m]) => /[A-Za-z]/.test(m.n || '') || !hasHan(m.n));
+  t(`全部 ${Object.keys(d.moves).length} 招式都有繁中譯名（無英文殘留）`, ascii.length === 0, ascii.map(([id, m]) => id + '=>' + m.n).join(', '));
+  const expect = {
+    WEATHER_BALL_WATER: '氣象球〈水〉', WEATHER_BALL_ICE: '氣象球〈冰〉', TECHNO_BLAST_BURN: '高科技光炮〈火〉',
+    AURA_WHEEL_DARK: '氣場輪〈惡〉', GULP_MISSILE_ARROKUDA: '一口飛彈〈刺梭魚〉', GULP_MISSILE_PIKACHU: '一口飛彈〈皮卡丘〉',
+    HYDRO_PUMP_BLASTOISE: '水炮', WATER_GUN_FAST_BLASTOISE: '水槍', AEGISLASH_CHARGE_AIR_SLASH: '空氣斬',
+    AEGISLASH_CHARGE_PSYCHO_CUT: '精神利刃', SUPER_POWER: '蠻力', SOAK: '浸水', KOWTOW_CLEAVE: '仆斬',
+  };
+  const wrong = Object.entries(expect).filter(([id, n]) => (d.moves[id] || {}).n !== n);
+  t('PvPoke 變體與缺漏招式譯名逐一正確（氣象球／高科技光炮／一口飛彈／蠻力…）', wrong.length === 0, wrong.map(([id, n]) => id + '=>' + ((d.moves[id] || {}).n) + ' 期望 ' + n).join('; '));
+  const refs = new Set();
+  for (const f of d.forms) {
+    for (const L of [500, 1500, 2500, 10000]) {
+      const r = f.pvp && f.pvp[L];
+      if (r && r.mv) r.mv.forEach(id => refs.add(id));
+    }
+    if (f.pve) for (const id of [f.pve.f, f.pve.c]) if (id) refs.add(id);
+  }
+  for (const mo of Object.values(d.movesFor || {})) for (const k of ['fast', 'charged']) for (const id of mo[k] || []) refs.add(id);
+  const missing = [...refs].filter(id => !d.moves[id] || !hasHan(d.moves[id].n) || /[A-Za-z]/.test(d.moves[id].n));
+  t('排行推薦、PvE 最佳、可學招式清單引用的招式 id 全部有繁中譯名（無 none 佔位）', !refs.has('none') && missing.length === 0, 'missing=' + missing.join(','));
+  t('大嘴鷗推薦帶法與皮卡丘招式清單皆為繁中譯名',
+    form('pelipper').pvp[1500].mv.every(id => hasHan(d.moves[id].n)) && d.movesFor.pikachu.fast.concat(d.movesFor.pikachu.charged).every(id => hasHan(d.moves[id].n)));
+  const appSrc = fs.readFileSync('site/js/app.js', 'utf8');
+  const special = d.forms.filter(x => x.dmx && x.dmx.mode === 'special');
+  const specialMove = { eternatus: 'DYNAMAX_CANNON', zacian_crowned_sword: 'BEHEMOTH_BLADE', zamazenta_crowned_shield: 'BEHEMOTH_BASH' };
+  const specialBad = special.filter(x => !specialMove[x.id] || !hasHan((d.moves[specialMove[x.id]] || {}).n) || !appSrc.includes("'" + specialMove[x.id] + "'"));
+  const enMoveLiteral = /['"`][^'"`\n]*(?:Dynamax Cannon|Behemoth Blade|Behemoth Bash)/.test(appSrc);
+  t('特殊 Max 參戰者（無極汰那／蒼響／藏瑪然特）專屬招式以繁中顯示（無英文硬寫）',
+    special.length === 3 && specialBad.length === 0 && !enMoveLiteral,
+    'special=' + special.map(x => x.id).join(',') + ' bad=' + specialBad.map(x => x.id).join(','));
+  const eternatusWhy = form('eternatus').verdict.why.join('\n');
+  const whyEnMoves = d.forms.flatMap(x => x.verdict.why || []).filter(w => /Dynamax Cannon|Behemoth Blade|Behemoth Bash/.test(w));
+  t('判定理由的招式名為繁中（無極汰那寫「極巨炮」）', eternatusWhy.includes('極巨炮') && whyEnMoves.length === 0, whyEnMoves.slice(0, 2).join(' | '));
+  t('詳細頁來源連結 helper：target=_blank + rel=noopener noreferrer', /const srcLine = items => `<p class="srcline">資料來源：/.test(appSrc) && appSrc.includes('target="_blank" rel="noopener noreferrer"'));
+  t('來源連結涵蓋 PvPoke 排行榜／GameMaster、PokeMiners GameMaster、pokemondb 極巨清單', ['https://pvpoke.com/rankings/', 'https://pvpoke.com/data/gamemaster.json', 'https://github.com/PokeMiners/game_masters', 'https://pokemondb.net/go/dynamax-attackers'].every(u => appSrc.includes(u)));
+  t('詳細頁各大區塊附來源（判定理由／排名／PvE／極巨戰／招式／種族值）', (appSrc.match(/\$\{srcLine\(/g) || []).length >= 10 && appSrc.includes('const SRC = {'));
+  t('PvE 說明已精簡（短列版保留重點、不含舊長段）', appSrc.includes('DPS 是長期循環估算') && appSrc.includes('成本高別急著花') && !appSrc.includes('不用為了挑 IV 傷腦筋') && !appSrc.includes('別一律挑攻防血滿以外的送'));
+  const html = fs.readFileSync('site/index.html', 'utf8');
+  t('新手指南 PvPoke 名詞附官方連結（外開安全）', /<li><b>PvPoke<\/b>＝<a href="https:\/\/pvpoke\.com\/rankings\/" target="_blank" rel="noopener noreferrer">/.test(html));
+  const css = fs.readFileSync('site/css/style.css', 'utf8');
+  t('來源列有樣式（#detail .srcline）', /#detail \.srcline/.test(css) && /#detail \.srcline a/.test(css));
 }
 
 console.log(`\n==========\n整合測試：${pass} 通過 / ${fail} 失敗`);

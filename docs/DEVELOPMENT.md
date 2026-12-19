@@ -57,7 +57,7 @@ node tools/bump.js
 ```
 
 `npm run build`＝重建；`npm test`＝核心單元測試（`tools/test_core.js`，62 項手算錨點）＋整合測試（`tools/test_integration.js`，
-真資料交叉驗證＋反向稽核，R14，114 項）＋資料稽核（`tools/audit_data.js`）；
+真資料交叉驗證＋反向稽核，R14，126 項）＋資料稽核（`tools/audit_data.js`）；
 `node tools/diff_tiers.js [基準] [現行] [輸出檔名]`＝升降級報告（部署前必看，重點核對「轉為可傳送」清單）。
 基準可用 `git:<revision>`（R13：預設 `git:97ed136`＝修正前最後一次提交，任何 checkout 都能重現；不再依賴 gitignored 的快照檔）。
 `tools/parse_max.js`（R10）拆出純函式 `parseMaxEntries`／`buildIndex` 供整合測試直接呼叫；
@@ -211,6 +211,7 @@ Max Battle 輸出由「極巨攻擊」主導，一般 PvE 估算衡量的是快�
 - `pve.f`／`pve.c`：PvE 估算勝出的 快招／蓄力招 id（無蓄力招式時 `pve.c` 免列）
 - 推薦帶法統一附註（M06）：PvE 最佳組合按「中性 boss」估算；實戰打不同弱點的目標時，
   優先換同屬性蓄力招（屬性分榜資料見詳細頁「X 屬性分榜前 Y%」逐列），推薦帶法只是預設起手組合
+  （詳細頁文案已精簡成短句，PvE 說明改列 6 條短列：中性單榜／長期循環 DPS／便宜糖／昂貴糖／斷點與體質／瓶蓋訓練）
 
 ### PvPoke released 落後白名單
 
@@ -245,6 +246,9 @@ base 行是 PvPoke 模擬殘留，不建行。
 
 極巨化拆分行沿用母種的可學招式（fast／charged），由 build_data.js 在輸出前做 movesFor 別名。
 詳細頁極巨戰招式名稱照 GO 介面字串（攻擊／極巨防壁／極巨回復）。
+完整招式表 `data/moves_zh.json` 以 PokeAPI 繁中名為基礎（`refetch_moves.js`，`SUPER_POWER` 例外對應官方 slug `superpower` → 蠻力）；PvPoke 專屬變體不在 PokeAPI 時由 `build_data.js` fallback 組合繁中名：
+`HIDDEN_POWER_*`／`WEATHER_BALL_*`／`TECHNO_BLAST_*`／`AURA_WHEEL_*` → `本名〈屬性〉`，`GULP_MISSILE_*` → `一口飛彈〈刺梭魚／皮卡丘〉`，`AEGISLASH_CHARGE_*`／`*_BLASTOISE` → 去前後綴查基底招。PvPoke 招式表以 `none` 佔位第二蓄力槽，建置時濾除，不進前端 chip。
+特殊 Max 參戰者的 Max 專屬招式名稱由前端 `SPECIAL_MAX_MOVE` 的 move id 查 `DATA.moves` 繁中（無極汰那＝極巨炮、蒼響（劍之王）＝巨獸斬、藏瑪然特（盾之王）＝巨獸彈），判定理由（`build_data.js`）也用同一繁中名，不在前端硬寫英文。
 
 ## 資料稽核（npm test）
 
@@ -271,7 +275,7 @@ base 行是 PvPoke 模擬殘留，不建行。
 - 篩選／排序／搜尋以 `pogo_filtr` 持久化，屬性下拉在填充選項後補還原值；還原程式碼放在 `const $` 宣告之後（TDZ：放前面會整隻 ScriptError）。
 - 搜尋勾選「顯示進化線型態」（`#filterEvo`，狀態存 `filtr.evo`）：核心 `CORE.evolutionLines(forms)` 以全國圖鑑號為節點、`evoNext` 邊（雙向，資料無 `evoPrev`）＋同 `fam` family 邊做連通元件，回傳 dex → 同線 dex 陣列（同 dex 的所有形態自動在線內，故極巨化／地區／暗影形態不漏；GO GM 未記錄的進化邊如 scyther↔kleavor 由 family 補上）。`render()` 先以 `matchesSearch()` 找出命中的型態、展開整條進化線 dex 集合 `evoDexes`，再交由 `passFilter(f, evoDexes)` 套用其餘篩選／排序（未勾選時照舊逐型態比對）。
 - 圖鑑排序的同 dex tiebreak 用載入後算好的 `_sk`（`assignSortKeys`）：**地區主導**——關都本體線 → 起源等特殊形態（同本體區、依資料順序）→ 阿羅拉 → 伽勒爾 → 洗翠 → 帕底亞；每條線內部依「一般 → 暗影 → 極巨化 → 超極巨化」排（`_shadow`／`_dmax`／`_gmax` 後綴剝出 core 判線）。目的：騎拉帝納的改造形態線整條排完才接起源形態（不交錯）、椰蛋樹關都線排完才接阿羅拉線。世代篩選以全國圖鑑號區段判定（`GEN_RANGES`）。
-- 詳細頁新區塊：暗影行顯示「淨化建議」（依評級分「先別急著淨化／可淨可留／淨化較划算」＋淨百規則：IV 每項 +2、上限 15，原始 IV 全 ≥13 可淨百；物種有超級進化時補「暗影不能超級進化」條款——淨化是 Mega 的前置門檻）；IV 計算機輸入暗影個體時連帶顯示淨化後 IV；招式區塊附「推薦帶法」（PvPoke 排行組合 `pvp[L].mv`＋PvE 估算最佳組合 `pve.f`／`pve.c`，招式以 `.moves` chip 樣式分段）；dm／dmg 行顯示「極巨戰（Max Battle）攻擊估算」（`dmx.dps`／`dmx.pct`）。
+- 詳細頁新區塊：暗影行顯示「淨化建議」（依評級分「先別急著淨化／可淨可留／淨化較划算」＋淨百規則：IV 每項 +2、上限 15，原始 IV 全 ≥13 可淨百；物種有超級進化時補「暗影不能超級進化」條款——淨化是 Mega 的前置門檻）；IV 計算機輸入暗影個體時連帶顯示淨化後 IV；招式區塊附「推薦帶法」（PvPoke 排行組合 `pvp[L].mv`＋PvE 估算最佳組合 `pve.f`／`pve.c`，招式以 `.moves` chip 樣式分段）；dm／dmg 行顯示「極巨戰（Max Battle）攻擊估算」（`dmx.dps`／`dmx.pct`）。各詳細區塊（判定理由、排行榜、限制盃、PvE、極巨戰、推薦 IV、IV 計算機、種族值、招式）下方以 `.srcline` 附「資料來源」連結（`SRC` 常數：PvPoke 排行榜／GameMaster、PokeMiners GameMaster、pokemondb 極巨清單，`target="_blank" rel="noopener noreferrer"` 另開原文）；新手指南 PvPoke 名詞同樣連到官方排行站。
 - 卡片小字為各衡量尺度並列（CP · PvP 名次 · `PvE 前 X%` · `Max 前 X%`，存在才顯示；pct 一律以「前 X%」格式——不是「適合哪邊」的意思）。
 - 極巨戰估算的**次級說明**：tier2/3 被攻手規則升級的行，主理由已是「Max Battle 強力攻手」；
   tier0/1 的 dm 行只要 `dmx.pct >= DMX_ATTACKER_PCT`（且 why 尚無 Max Battle 字樣），追加一條
@@ -320,7 +324,7 @@ base 行是 PvPoke 模擬殘留，不建行。
   但分榜的「非同屬性快招段取中性」是模型假設（boss 第二屬性未知），不是精算。
 - 極巨戰估算是**可解釋的相對指標**（非精算模擬）：滿條 ≈ 25 次快招命中（`HITS_PER_METER`）、
   極巨攻擊威力取 L3 尺度（一般 350／超極巨 450，各階差距一致 +100）、Max+ 未建模（詳細頁揭露）。
-- 少數 GO 專屬變體招式（如覺醒力量屬性變體）譯名為組合生成。
+- 少數 GO 專屬變體招式（如覺醒力量屬性變體、氣象球屬性變體、高科技光炮屬性變體、氣場輪屬性變體、一口飛彈獵物變體）譯名為組合生成（`本名〈屬性／獵物〉`）。
 - 建議對戰 IV 參考值採 PvPoke 的 defaultIVs（PvPoke 排行模擬的預設輸入，非本站計算）——**R25：模擬用預設，非必然 Rank 1**；例：Azumarill 0/15/15 才是真 Rank 1（Lv45.5／CP1499），defaultIVs 4/15/13 實為 #215。
 - 盃賽 meta 隨季度輪替；資料撈取日在榜單與 audit 輸出可見，玩特定盃賽時建議重抓（>420 天 audit 警告）。
 - `meta.date` 為建置日（UTC 計算），本機午夜前後可能與本機日期差 1；各來源自己的撈取日在 `meta.fetched`。
