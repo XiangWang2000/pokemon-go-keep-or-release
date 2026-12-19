@@ -264,6 +264,56 @@
     return (Date.now() - t) / 86400000 > (days || 45);
   }
 
+  /* ---------- 進化線分組（搜尋「顯示進化線型態」勾選用） ---------- */
+  // forms：[{id, dex, evoNext?, fam?}]。以全國圖鑑號 dex 為節點做連通元件：
+  //  - evoNext 邊：f.dex ↔ 目標型態的 dex（資料只有下游 evoNext，沒有 evoPrev → 雙向連結）
+
+  //  - fam 邊：同一 family 的 dex 互連（補 GO GM 未記錄的進化邊，如 scyther↔kleavor、
+  //    solgaleo↔lunala；同 dex 的不同形態共用節點，所以極巨化／地區形態／暗影自動在線內）
+  // 回傳 { [dex]: [同線 dex 升冪陣列] }（含自己；孤立物種 → [dex]）
+  function evolutionLines(forms) {
+    var parent = {};
+    function find(x) {
+      while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; }
+      return x;
+    }
+    function union(a, b) {
+      a = find(a); b = find(b);
+      if (a !== b) parent[b] = a;
+    }
+    var byId = {};
+    for (var i = 0; i < forms.length; i++) {
+      var f = forms[i];
+      if (parent[f.dex] == null) parent[f.dex] = f.dex;
+      if (byId[f.id] == null) byId[f.id] = f;
+    }
+    var famDex = {};
+    for (var j = 0; j < forms.length; j++) {
+      var g = forms[j];
+      if (g.fam) {
+        if (famDex[g.fam] == null) famDex[g.fam] = g.dex;
+        else union(g.dex, famDex[g.fam]);
+      }
+      var nx = g.evoNext || [];
+      for (var k = 0; k < nx.length; k++) {
+        var t = byId[nx[k]];
+        if (t) union(g.dex, t.dex);
+      }
+    }
+    var comps = {};
+    for (var d in parent) {
+      if (!Object.prototype.hasOwnProperty.call(parent, d)) continue;
+      var r = find(d);
+      (comps[r] = comps[r] || []).push(+d);
+    }
+    var lines = {};
+    for (var r2 in comps) {
+      var arr = comps[r2].sort(function (a, b) { return a - b; });
+      for (var m = 0; m < arr.length; m++) lines[arr[m]] = arr.slice();
+    }
+    return lines;
+  }
+
   /* ---------- 文字跳脫（資料值一律跳脫後才進 innerHTML） ---------- */
   function esc(s) {
     return String(s == null ? '' : s)
@@ -275,6 +325,7 @@
     CPM_TABLE: CPM_TABLE, cpmOf: cpmOf, cpAt: cpAt, evalIv: evalIv, ivRank: ivRank,
     pveCycle: pveCycle, maxRate: maxRate, searchPlan: searchPlan, esc: esc,
     splitSearchText: splitSearchText, cupForCap: cupForCap, dataOlderThanDays: dataOlderThanDays,
+    evolutionLines: evolutionLines,
     MAX_ATK_DUR_SEC: MAX_ATK_DUR_SEC, HITS_PER_METER: HITS_PER_METER,
   };
 });
