@@ -152,7 +152,7 @@ const seelCupR = [[0, 26], [1, 959]];
   ok(core.cupForCap(null, cups26, 1500) === null && core.cupForCap([], cups26, 1500) === null, 'R26 空 cupR → null');
 }
 ok(core.dataOlderThanDays('2020-01-01', 45) === true, 'dataOlderThanDays 遠期日 → 過期');
-ok(core.dataOlderThanDays('2026-11-01', 45) === false, 'dataOlderThanDays 新鮮日 → 未過期');
+ok(core.dataOlderThanDays(new Date(Date.now() - 5 * 86400000).toISOString().slice(0, 10), 45) === false, 'dataOlderThanDays 新鮮日 → 未過期');
 ok(core.dataOlderThanDays(undefined, 45) === false, 'dataOlderThanDays 無日期 → 不判過期（保守）');
 
 /* ---------- 5. esc（L07） ---------- */

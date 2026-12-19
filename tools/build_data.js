@@ -494,6 +494,7 @@ const all = [];
 const unknownSuffix = new Set();
 for (const p of gm.pokemon) {
   if (!p.released && !RELEASED_OVERRIDE.has(p.speciesId)) continue; // 未實裝略過（已核對的白名單例外）
+  if ((p.tags || []).includes('duplicate')) continue; // PvPoke duplicate 佔位（如 swalotm）不是 GO 獨立型態
   if (EXCLUDE_SPECIES.has(p.speciesId)) continue; // 主題造型：個人喜好，不量化
   if (GO_FORMLESS_BASE.has(p.speciesId)) continue; // GO 無此本體，形態行另列
   const dex = p.dex;

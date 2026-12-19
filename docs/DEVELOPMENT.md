@@ -57,7 +57,7 @@ node tools/bump.js
 ```
 
 `npm run build`＝重建；`npm test`＝核心單元測試（`tools/test_core.js`，53 項手算錨點）＋整合測試（`tools/test_integration.js`，
-真資料交叉驗證＋反向稽核，R14，93 項）＋資料稽核（`tools/audit_data.js`）；
+真資料交叉驗證＋反向稽核，R14，104 項）＋資料稽核（`tools/audit_data.js`）；
 `node tools/diff_tiers.js [基準] [現行] [輸出檔名]`＝升降級報告（部署前必看，重點核對「轉為可傳送」清單）。
 基準可用 `git:<revision>`（R13：預設 `git:97ed136`＝修正前最後一次提交，任何 checkout 都能重現；不再依賴 gitignored 的快照檔）。
 `tools/parse_max.js`（R10）拆出純函式 `parseMaxEntries`／`buildIndex` 供整合測試直接呼叫；
@@ -216,6 +216,7 @@ Max Battle 輸出由「極巨攻擊」主導，一般 PvE 估算衡量的是快�
 
 PvPoke 的 `released` 標記有時落後 GO 實況。經 reactmap 查核 GO 端實裝事實後，
 在 `build_data.js` 的 `RELEASED_OVERRIDE` 白名單放行（目前：Farigiraf、Spewpa、Toxtricity 兩形態）。
+PvPoke 標記 `duplicate` 的佔位條目（賽制模擬用複本，如 2026-12 出現的 `swalotm`）不是 GO 獨立型態 → 建置時直接略過。
 `GO_FORMLESS_BASE` 是反向情況：GO 端沒有「無形態本體」的物種（目前只有 toxtricity——遊戲內只存在高音／低音兩形態，沒有素體），
 base 行是 PvPoke 模擬殘留，不建行。
 

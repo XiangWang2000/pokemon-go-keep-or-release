@@ -15,7 +15,7 @@
  *          特殊參戰者兩者皆不適用（無限定詞＋warning）
  *   - R10：parse_max 合併語意——先 D-Max 後 G-Max 也能補上 dmg（順序反轉不變）
  * 用法：node tools/test_integration.js（需先 node tools/build_data.js）
- * 目前 93 項。
+ * 目前 104 項。
  */
 const fs = require('fs');
 const os = require('os');
@@ -367,6 +367,15 @@ console.log('\n[R10] parse_max：D-Max/G-Max 合併，順序反轉不變');
   t('先 G 後 D → dmg=true（R10 合併修復處）', rev && rev.dmg === true, JSON.stringify(rev));
   const only = parseMaxEntries(L('Dynamax'), match).result.charizard;
   t('純 D-Max → dmg=false', only && only.dmg === false);
+}
+
+/* ---------- PvPoke duplicate 佔位條目排除（如 swalotm） ---------- */
+console.log('\n[build] PvPoke duplicate 標籤佔位條目不建行');
+{
+  const gm = JSON.parse(fs.readFileSync('data/pvpoke_gamemaster.json', 'utf8'));
+  const dupIds = gm.pokemon.filter(p => (p.tags || []).includes('duplicate')).map(p => p.speciesId);
+  const leaked = dupIds.filter(id => byId.has(id));
+  t('duplicate 佔位條目（' + dupIds.length + ' 筆）皆未建行', leaked.length === 0, leaked.join(' '));
 }
 
 /* ---------- 完整性抽檢：audit 本尊 + 盃賽揭露 ---------- */
