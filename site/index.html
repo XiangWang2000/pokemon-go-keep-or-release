@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>寶可夢GO 去留指南</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=bf1e1e50b4">
+<link rel="stylesheet" href="css/style.css?v=9d2e6ca9ce">
 </head>
 <body>
 <header>
@@ -13,6 +13,7 @@
   <div class="controls">
     <button id="imgStyle" aria-label="切換圖示來源" title="GO 原圖＝遊戲內畫風（自然、載入快）；HOME 高清＝Pokémon HOME 512 渲染（清晰、畫風稍異）">圖示：GO 原圖</button>
     <input id="search" type="search" placeholder="搜尋：中文名 / 英文名 / 編號…" aria-label="搜尋寶可夢" autocomplete="off">
+    <label class="evotoggle" title="勾選後，搜尋命中的型態會連同同一進化線的上下游型態一起列出（例如搜尋皮卡丘 → 皮丘、雷丘）；其餘篩選照常套用"><input id="filterEvo" type="checkbox">顯示進化線型態</label>
     <select id="filterTier" aria-label="篩選：評級">
       <option value="">全部評級</option>
       <option value="0">必留</option>
@@ -110,7 +111,7 @@
 </dialog>
 <div id="toast" role="status"></div>
 <button id="toTop" hidden aria-label="回到最上方" title="回到最上方（篩選列）">▲</button>
-<script src="js/core.js?v=57742d8184"></script>
-<script src="js/app.js?v=95c5fff027"></script>
+<script src="js/core.js?v=0d2d9ff99a"></script>
+<script src="js/app.js?v=cb31c32991"></script>
 </body>
 </html>

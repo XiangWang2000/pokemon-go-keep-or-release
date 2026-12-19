@@ -4,7 +4,8 @@ const TYPE_BG = { normal: '#928b7e', fire: '#e8743a', water: '#4c8ad1', electric
 const LEAGUE_NAME = { 500: '小小盃', 1500: '超級聯盟', 2500: '高級聯盟', 10000: '大師聯盟' };
 const TIER_NAME = ['必留', '建議保留', '看情況', '可傳送'];
 
-let DATA = null, FORMS = [], filtr = { search: '', tier: '', type: '', extra: '', gen: '', sort: 'dex' };
+let DATA = null, FORMS = [], filtr = { search: '', tier: '', type: '', extra: '', gen: '', sort: 'dex', evo: false };
+let EVO_LINES = null; // dex → 同進化線 dex 陣列（資料載入後由 CORE.evolutionLines 建）
 let lastList = []; // render() 留下的「目前篩出型態」——複製名單編號用
 
 // 世代用全國圖鑑號區段判定（圖鑑號在 GO 沿用主系列，不隨形態變動）
@@ -46,6 +47,7 @@ try { Object.assign(filtr, JSON.parse(localStorage.getItem('pogo_filtr') || '{}'
 $('#filterTier').value = filtr.tier; $('#filterType').value = filtr.type;
 $('#filterExtra').value = filtr.extra; $('#filterGen').value = filtr.gen;
 $('#sortBy').value = filtr.sort; $('#search').value = filtr.search;
+$('#filterEvo').checked = !!filtr.evo;
 function saveFiltr() { try { localStorage.setItem('pogo_filtr', JSON.stringify(filtr)); } catch (e) {} }
 const grid = $('#grid');
 
@@ -120,13 +122,18 @@ function cardHtml(f) {
     <div class="mini">${mini}</div></div>`;
 }
 
-function passFilter(f) {
+// 搜尋框比對（中文名／英文名／完整圖鑑號／id；超級進化相關關鍵字另比對 megas）
+function matchesSearch(f, s) {
+  const q = filtr.search;
+  const megaTerm = ['超級進化', '原始回歸', '超級', 'mega'].some(t => q === t || q.includes(t)) || /mega|primal/.test(s);
+  return f.zh.toLowerCase().includes(s) || f.en.toLowerCase().includes(s) || String(f.dex) === s || f.id.includes(s)
+    || (megaTerm && f.megas);
+}
+
+function passFilter(f, evoDexes) {
   const s = filtr.search.toLowerCase();
-  if (s) {
-    const megaTerm = ['超級進化', '原始回歸', '超級', 'mega'].some(t => filtr.search === t || filtr.search.includes(t)) || /mega|primal/.test(s);
-    if (!(f.zh.toLowerCase().includes(s) || f.en.toLowerCase().includes(s) || String(f.dex) === s || f.id.includes(s)
-      || (megaTerm && f.megas))) return false;
-  }
+  // evoDexes：勾選「顯示進化線型態」時，搜尋命中型的整條進化線 dex 集合；其餘篩選照常套用
+  if (s && !(evoDexes ? evoDexes.has(f.dex) : matchesSearch(f, s))) return false;
   if (filtr.tier !== '' && f.verdict.tier !== +filtr.tier) return false;
   if (filtr.type && !f.t.includes(filtr.type)) return false;
   const tags = f.tags || [];
@@ -150,7 +157,17 @@ function passFilter(f) {
 }
 
 function render() {
-  const list = FORMS.filter(passFilter);
+  // 「顯示進化線型態」：把搜尋命中的型態展開成整條進化線（以 dex 為單位），再套其餘篩選／排序
+  const s = filtr.search.toLowerCase();
+  let evoDexes = null;
+  if (s && filtr.evo && EVO_LINES) {
+    evoDexes = new Set();
+    for (const f of FORMS) {
+      if (!matchesSearch(f, s)) continue;
+      for (const d of (EVO_LINES[f.dex] || [f.dex])) evoDexes.add(d);
+    }
+  }
+  const list = FORMS.filter(f => passFilter(f, evoDexes));
   const key = filtr.sort;
   list.sort((x, y) => {
     if (key === 'dex') return x.dex - y.dex || (x._sk - y._sk);
@@ -546,6 +563,7 @@ $('#filterType').addEventListener('change', e => { filtr.type = e.target.value; 
 $('#filterExtra').addEventListener('change', e => { filtr.extra = e.target.value; saveFiltr(); render(); });
 $('#filterGen').addEventListener('change', e => { filtr.gen = e.target.value; saveFiltr(); render(); });
 $('#sortBy').addEventListener('change', e => { filtr.sort = e.target.value; saveFiltr(); render(); });
+$('#filterEvo').addEventListener('change', e => { filtr.evo = e.target.checked; saveFiltr(); render(); });
 
 /* ---------- 回到最上方 ---------- */
 const toTop = document.getElementById('toTop');
@@ -740,6 +758,7 @@ fetch('data/data.json?v=3a061e3e26').then(r => {
   return r.json();
 }).then(d => {
   DATA = d; FORMS = d.forms;
+  EVO_LINES = CORE.evolutionLines(FORMS);
   assignSortKeys();
   const dd = document.getElementById('dataDate');
   if (dd && DATA.meta && DATA.meta.date) {

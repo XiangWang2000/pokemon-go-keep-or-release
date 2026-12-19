@@ -15,7 +15,7 @@
  *          特殊參戰者兩者皆不適用（無限定詞＋warning）
  *   - R10：parse_max 合併語意——先 D-Max 後 G-Max 也能補上 dmg（順序反轉不變）
  * 用法：node tools/test_integration.js（需先 node tools/build_data.js）
- * 目前 104 項。
+ * 目前 114 項。
  */
 const fs = require('fs');
 const os = require('os');
@@ -384,6 +384,26 @@ console.log('\n[R09/R12] meta 與盃賽揭露');
   t('meta.incomplete 無「盃賽榜過期」但盃賽榜若過期必有揭露',
     !(d.cupFetched && Math.round((Date.now() - new Date(d.cupFetched)) / 86400000) > 45) ||
       ((d.meta.incomplete || []).some(x => /盃賽榜過期/.test(x))));
+}
+
+/* ---------- 進化線勾選（CORE.evolutionLines＋UI 接線） ---------- */
+console.log('\n[進化線] 顯示進化線型態：真資料分組與 UI 接線');
+{
+  const lines = CORE.evolutionLines(d.forms);
+  const sameLine = (a, b) => JSON.stringify(lines[form(a).dex]) === JSON.stringify(lines[form(b).dex]);
+  t('皮卡丘線含皮丘(172)、皮卡丘(25)、雷丘(26)', JSON.stringify(lines[25]) === JSON.stringify([25, 26, 172]), JSON.stringify(lines[25]));
+  t('皮卡丘↔皮丘、雷丘（上游反查同線，資料只有 evoNext）', sameLine('pikachu', 'pichu') && sameLine('pikachu', 'raichu'));
+  t('同 dex 無 evoNext 的形態（極巨化皮卡丘／阿羅拉雷丘）也在線內', lines[25].includes(26) && lines[form('raichu_alolan').dex].includes(25));
+  t('伊布分支 8 隻進化型同線', ['vaporeon', 'jolteon', 'flareon', 'espeon', 'umbreon', 'leafeon', 'glaceon', 'sylveon'].every(id => sameLine('eevee', id)));
+  t('無 evoNext 的 kleavor 靠 family 與 scyther／scizor 同線', sameLine('scyther', 'scizor') && sameLine('scyther', 'kleavor'), JSON.stringify(lines[900]));
+  t('孤立物種（超夢）不誤連', JSON.stringify(lines[150]) === JSON.stringify([150]), JSON.stringify(lines[150]));
+  const appSrc = fs.readFileSync('site/js/app.js', 'utf8');
+  const html = fs.readFileSync('site/index.html', 'utf8');
+  const css = fs.readFileSync('site/css/style.css', 'utf8');
+  t('UI 有勾選框 filterEvo 並在 app.js 還原／監聽', html.includes('id="filterEvo"') && /filterEvo'\)\.checked = !!filtr\.evo/.test(appSrc) && /filterEvo'\)\.addEventListener\('change'/.test(appSrc));
+  t('勾選後以進化線 dex 集合篩選（未勾選照舊走 matchesSearch）', /filtr\.evo && EVO_LINES/.test(appSrc) && /passFilter\(f, evoDexes\)/.test(appSrc) && /evoDexes \? evoDexes\.has\(f\.dex\) : matchesSearch\(f, s\)/.test(appSrc));
+  t('勾選框樣式有別於搜尋框（checkbox 覆寫 .controls input）', /\.controls input\[type="checkbox"\]/.test(css) && /\.controls \.evotoggle/.test(css));
+  t('進化線勾選狀態隨 filtr 持久化', /evo: false/.test(appSrc) && /filtr\.evo = e\.target\.checked; saveFiltr\(\)/.test(appSrc));
 }
 
 console.log(`\n==========\n整合測試：${pass} 通過 / ${fail} 失敗`);

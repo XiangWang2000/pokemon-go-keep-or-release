@@ -56,8 +56,8 @@ node tools/build_data.js
 node tools/bump.js
 ```
 
-`npm run build`＝重建；`npm test`＝核心單元測試（`tools/test_core.js`，53 項手算錨點）＋整合測試（`tools/test_integration.js`，
-真資料交叉驗證＋反向稽核，R14，104 項）＋資料稽核（`tools/audit_data.js`）；
+`npm run build`＝重建；`npm test`＝核心單元測試（`tools/test_core.js`，62 項手算錨點）＋整合測試（`tools/test_integration.js`，
+真資料交叉驗證＋反向稽核，R14，114 項）＋資料稽核（`tools/audit_data.js`）；
 `node tools/diff_tiers.js [基準] [現行] [輸出檔名]`＝升降級報告（部署前必看，重點核對「轉為可傳送」清單）。
 基準可用 `git:<revision>`（R13：預設 `git:97ed136`＝修正前最後一次提交，任何 checkout 都能重現；不再依賴 gitignored 的快照檔）。
 `tools/parse_max.js`（R10）拆出純函式 `parseMaxEntries`／`buildIndex` 供整合測試直接呼叫；
@@ -269,6 +269,7 @@ base 行是 PvPoke 模擬殘留，不建行。
 - 卡片雙角位：**左上**＝形態徽章 `dmbadge`（極／G·巨／超，帶 hover title）、**右上**＝我的標記 `markchip`（保留／可送／已送）；標記即時反映（`render()` 重繪 grid）＋計數行統計。首頁有收合的「📖 新手指南」（四步動線、徽章說明、兩欄 `gloss` 名詞小抄、資料建置日與各來源撈取日——R28：建置日 ≠ 來源更新日）。
 - 判定／榜單呈現的語意一致：前端 `bestRank()` 與 build 端 `bestStd()` 同調——卡面頭條優先主力聯盟；500 那格一律顯示「500 格式總榜」（`rankName()`）；PvPoke `rating`（數百級模擬值、聯盟尺度不同）只進 rankchip tooltip 不上卡面；`#501` 以後的尾段名次不上卡面（詳細頁仍有全榜）。
 - 篩選／排序／搜尋以 `pogo_filtr` 持久化，屬性下拉在填充選項後補還原值；還原程式碼放在 `const $` 宣告之後（TDZ：放前面會整隻 ScriptError）。
+- 搜尋勾選「顯示進化線型態」（`#filterEvo`，狀態存 `filtr.evo`）：核心 `CORE.evolutionLines(forms)` 以全國圖鑑號為節點、`evoNext` 邊（雙向，資料無 `evoPrev`）＋同 `fam` family 邊做連通元件，回傳 dex → 同線 dex 陣列（同 dex 的所有形態自動在線內，故極巨化／地區／暗影形態不漏；GO GM 未記錄的進化邊如 scyther↔kleavor 由 family 補上）。`render()` 先以 `matchesSearch()` 找出命中的型態、展開整條進化線 dex 集合 `evoDexes`，再交由 `passFilter(f, evoDexes)` 套用其餘篩選／排序（未勾選時照舊逐型態比對）。
 - 圖鑑排序的同 dex tiebreak 用載入後算好的 `_sk`（`assignSortKeys`）：**地區主導**——關都本體線 → 起源等特殊形態（同本體區、依資料順序）→ 阿羅拉 → 伽勒爾 → 洗翠 → 帕底亞；每條線內部依「一般 → 暗影 → 極巨化 → 超極巨化」排（`_shadow`／`_dmax`／`_gmax` 後綴剝出 core 判線）。目的：騎拉帝納的改造形態線整條排完才接起源形態（不交錯）、椰蛋樹關都線排完才接阿羅拉線。世代篩選以全國圖鑑號區段判定（`GEN_RANGES`）。
 - 詳細頁新區塊：暗影行顯示「淨化建議」（依評級分「先別急著淨化／可淨可留／淨化較划算」＋淨百規則：IV 每項 +2、上限 15，原始 IV 全 ≥13 可淨百；物種有超級進化時補「暗影不能超級進化」條款——淨化是 Mega 的前置門檻）；IV 計算機輸入暗影個體時連帶顯示淨化後 IV；招式區塊附「推薦帶法」（PvPoke 排行組合 `pvp[L].mv`＋PvE 估算最佳組合 `pve.f`／`pve.c`，招式以 `.moves` chip 樣式分段）；dm／dmg 行顯示「極巨戰（Max Battle）攻擊估算」（`dmx.dps`／`dmx.pct`）。
 - 卡片小字為各衡量尺度並列（CP · PvP 名次 · `PvE 前 X%` · `Max 前 X%`，存在才顯示；pct 一律以「前 X%」格式——不是「適合哪邊」的意思）。

@@ -155,6 +155,36 @@ ok(core.dataOlderThanDays('2020-01-01', 45) === true, 'dataOlderThanDays 遠期�
 ok(core.dataOlderThanDays(new Date(Date.now() - 5 * 86400000).toISOString().slice(0, 10), 45) === false, 'dataOlderThanDays 新鮮日 → 未過期');
 ok(core.dataOlderThanDays(undefined, 45) === false, 'dataOlderThanDays 無日期 → 不判過期（保守）');
 
+/* ---------- 4e. 進化線分組（evolutionLines：搜尋「顯示進化線型態」） ---------- */
+{
+  const forms = [
+    { id: 'pichu', dex: 172, evoNext: ['pikachu'], fam: 'F_PIKA' },
+    { id: 'pikachu', dex: 25, evoNext: ['raichu'], fam: 'F_PIKA' },
+    { id: 'pikachu_gmax', dex: 25, fam: 'F_PIKA' },              // 同 dex 的極巨化形態（無 evoNext）
+    { id: 'raichu', dex: 26, fam: 'F_PIKA' },
+    { id: 'raichu_alolan', dex: 26, fam: 'F_PIKA' },              // 同 dex 的地區形態（無 evoNext）
+    { id: 'eevee', dex: 133, evoNext: ['vaporeon', 'jolteon'], fam: 'F_EEVEE' },
+    { id: 'vaporeon', dex: 134, fam: 'F_EEVEE' },
+    { id: 'jolteon', dex: 135, fam: 'F_EEVEE' },
+    { id: 'scyther', dex: 123, evoNext: ['scizor'], fam: 'F_SCYTHER' },
+    { id: 'scizor', dex: 212, fam: 'F_SCYTHER' },
+    { id: 'kleavor', dex: 900, fam: 'F_SCYTHER' },                // GO GM 無進化邊，靠 family 連上
+    { id: 'link_a', dex: 700, evoNext: ['link_b'] },              // 無 fam：只靠 evoNext 連通
+    { id: 'link_b', dex: 701 },
+    { id: 'solo', dex: 999 },
+  ];
+  const lines = core.evolutionLines(forms);
+  eq(JSON.stringify(lines[25]), JSON.stringify([25, 26, 172]), 'evolutionLines 皮卡丘線（含同 dex 的極巨化／阿羅拉雷丘、上游皮丘）');
+  eq(JSON.stringify(lines[172]), JSON.stringify([25, 26, 172]), 'evolutionLines 上游皮丘反查同線');
+  eq(JSON.stringify(lines[26]), JSON.stringify([25, 26, 172]), 'evolutionLines 雷丘反查同線');
+  eq(JSON.stringify(lines[134]), JSON.stringify([133, 134, 135]), 'evolutionLines 伊布分支全線');
+  eq(JSON.stringify(lines[900]), JSON.stringify([123, 212, 900]), 'evolutionLines 無 evoNext 的 kleavor 靠 family 連上');
+  eq(JSON.stringify(lines[700]), JSON.stringify([700, 701]), 'evolutionLines 無 fam 的 evoNext 邊仍可雙向連通');
+  eq(JSON.stringify(lines[701]), JSON.stringify([700, 701]), 'evolutionLines evoNext 下游反查上游（無 evoPrev）');
+  eq(JSON.stringify(lines[999]), JSON.stringify([999]), 'evolutionLines 孤立物種 → [dex]');
+  ok(lines[25] !== lines[172], 'evolutionLines 各 dex 陣列獨立（不共享可變參照）');
+}
+
 /* ---------- 5. esc（L07） ---------- */
 eq(core.esc('<img src=x onerror=alert(1)>&"\''), '&lt;img src=x onerror=alert(1)&gt;&amp;&quot;&#39;', 'esc 全跳脫 <>&"\'');
 eq(core.esc(null), '', 'esc(null)＝空字串');
