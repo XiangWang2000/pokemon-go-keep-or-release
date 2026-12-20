@@ -3,12 +3,13 @@ const TYPE_ZH = { normal: '一般', fire: '火', water: '水', electric: '電', 
 const TYPE_BG = { normal: '#928b7e', fire: '#e8743a', water: '#4c8ad1', electric: '#e4c22e', grass: '#5cae57', ice: '#7ecdd6', fighting: '#c24a44', poison: '#9a5b9f', ground: '#c9af5f', flying: '#8aa6de', psychic: '#e0659f', bug: '#96ac39', rock: '#a08c4a', ghost: '#6560a8', dragon: '#4f60c8', dark: '#564f42', steel: '#7a97ab', fairy: '#d98caf' };
 const LEAGUE_NAME = { 500: '小小盃', 1500: '超級聯盟', 2500: '高級聯盟', 10000: '大師聯盟' };
 const TIER_NAME = ['必留', '建議保留', '看情況', '可傳送'];
-// 詳細頁各區塊的資料來源連結（新分頁開原文）
+// 詳細頁各區塊的資料來源連結（新分頁開原文）；PvP 排行由下方 PVP_SITE deep link 產生
 const SRC = {
-  pvpRankings: 'https://pvpoke.com/rankings/',
   pvpGm: 'https://pvpoke.com/data/gamemaster.json',
-  pminersGm: 'https://github.com/PokeMiners/game_masters',
-  pokemondbMax: 'https://pokemondb.net/go/dynamax-attackers',
+  pminersGm: 'https://github.com/PokeMiners/game_masters/tree/master/latest',
+  pokemondbMax: 'https://pokemondb.net/go/dynamax-attackers#go-dynamax',
+  // PvE 外部交叉參考（英文；ER＝DPS³×TDO 四次方根，只連各屬性榜）
+  pgoeRankings: 'https://pogoevents.app/en/rankings',
 };
 // 特殊 Max 參戰者的 Max Battle 專屬招式 id（名稱一律由 DATA.moves 取繁中，不在前端硬寫英文）
 const SPECIAL_MAX_MOVE = { eternatus: 'DYNAMAX_CANNON', zacian_crowned_sword: 'BEHEMOTH_BLADE', zamazenta_crowned_shield: 'BEHEMOTH_BASH' };
@@ -110,7 +111,51 @@ function ivRank(f, ivs, cap) {
 
 /* ---------- 渲染 ---------- */
 function typeBadge(t) { return `<span class="type-badge" style="background:${TYPE_BG[t] || '#666'}">${TYPE_ZH[t] || t}</span>`; }
-const srcLine = items => `<p class="srcline">資料來源：${items.map(([label, url]) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`).join('、')}</p>`;
+const srcLine = items => !items.length ? '' : `<p class="srcline">資料來源：${items.map(([label, url]) => `<a href="${CORE.esc(url)}" target="_blank" rel="noopener noreferrer">${CORE.esc(label)}</a>`).join('、')}</p>`;
+
+// PvP deep link：/rankings/{cup}/{cp}/overall/{speciesId}/（PvPokeTW 繁中／PvPoke 英文）
+const PVP_SITE = { zh: 'https://pvpoketw.com', en: 'https://pvpoke.com' };
+function pvpRankUrl(lang, cup, cp, id) {
+  return `${PVP_SITE[lang]}/rankings/${cup}/${cp}/overall/${encodeURIComponent(id)}/`;
+}
+// 限制盃 key＝cup_slug + '_' + cp（如 gymbreakers_1500 → gymbreakers、mega_2500 → mega）
+function cupSlug(cd) {
+  const suffix = '_' + cd.cp;
+  return cd.k.endsWith(suffix) ? cd.k.slice(0, -suffix.length) : cd.k;
+}
+function leagueCtx(f, L) { return { cup: 'all', cp: L, zh: rankName(L), id: f.id }; }
+function cupCtx(f, entry) {
+  const cd = (DATA.cups || [])[entry[0]];
+  return cd ? { cup: cupSlug(cd), cp: cd.cp, zh: cd.zh, id: f.id } : null;
+}
+// 來源列的代表榜位：主力聯盟優先 → 500 格式 → 限制盃最佳名次
+function pvpCtx(f) {
+  const b = bestRank(f);
+  if (b) return leagueCtx(f, b.L);
+  if (f.cupR && f.cupR.length) return cupCtx(f, f.cupR[0]);
+  return null;
+}
+function pvpSrc(f, ctx, en = true) {
+  // 明確傳 null 表示該區塊沒有對應榜位（不回退到別的聯盟／通用排行榜首頁）
+  const c = ctx === undefined ? pvpCtx(f) : ctx;
+  if (!c) return [];
+  const name = c.zh === '500 格式總榜' ? c.zh : c.zh + '排名';
+  const items = [[`PvPokeTW ${name}（繁中）`, pvpRankUrl('zh', c.cup, c.cp, c.id)]];
+  if (en) items.push([`PvPoke ${name}（英文）`, pvpRankUrl('en', c.cup, c.cp, c.id)]);
+  return items;
+}
+// 建議對戰 IV 的來源聯盟（PvPoke defaultIVs 有 500／1500／2500）
+function ivCtx(f) {
+  const keys = Object.keys(f.iv || {}).map(Number);
+  const L = [1500, 2500, 500].find(x => keys.includes(x) && f.pvp && f.pvp[x]) || keys.find(x => f.pvp && f.pvp[x]);
+  return L ? leagueCtx(f, L) : null;
+}
+// PoGo Events PvE 屬性榜（依 PvE 最佳蓄力招屬性；無蓄力才用快招）
+function pveRefUrl(f) {
+  const mv = (DATA.moves || {})[f.pve && (f.pve.c || f.pve.f)];
+  const t = (mv && mv.t) || (f.t && f.t[0]);
+  return t ? `${SRC.pgoeRankings}/attackers-${t}` : SRC.pgoeRankings;
+}
 
 function cardHtml(f) {
   const b = bestRank(f);
@@ -224,11 +269,20 @@ function openDetail(f) {
   const tagNames = { legendary: '傳說', wildlegendary: '野外傳說', mythical: '幻獸', ultrabeast: '異獸', regional: '區域限定', mega: '超級進化', supermega: '超級進化(X/Y)', shadow: '已暗影', shadoweligible: '物種有暗影版（火箭隊獲取，一般個體不可轉換）', alolan: '阿羅拉', galarian: '伽勒爾', hisuian: '洗翠', paldean: '帕底亞', starter: '御三家', duplicate: '重複型態' };
   if (f.dmg) tagNames.dmg = '超極巨化';
   else if (f.dm) tagNames.dm = (f.dmx && f.dmx.mode === 'special') ? 'Max 特殊參戰（不能 Dynamax）' : '極巨化';
-  const rankChips = [500, 1500, 2500, 10000].map(L => f.pvp[L] ? `<span class="rankchip" title="${L === 500 ? 'PvPoke 500 CP 格式總榜（非現行小小盃盃規）；現行小小盃榜見「限制盃／特殊盃賽排名」' : 'PvPoke 評分（模擬值，不同聯盟尺度不同）：' + (f.pvp[L].rating ?? '—')}">${rankName(L)} <b>#${f.pvp[L].r}</b></span>` : '').join('');
+  const rankChips = [500, 1500, 2500, 10000].map(L => {
+    const rk = f.pvp[L];
+    if (!rk) return '';
+    const tip = L === 500
+      ? 'PvPoke 500 CP 格式總榜（非現行小小盃盃規）；現行小小盃榜見「限制盃／特殊盃賽排名」'
+      : 'PvPoke 評分（模擬值，不同聯盟尺度不同）：' + (rk.rating ?? '—');
+    return `<a class="rankchip" href="${pvpRankUrl('zh', 'all', L, f.id)}" target="_blank" rel="noopener noreferrer" title="${CORE.esc(tip)}・點開 PvPokeTW 看這隻在此聯盟的排名（繁中）">${rankName(L)} <b>#${rk.r}</b></a>`;
+  }).join('');
   const cupChips = (f.cupR || []).map(c => {
     const cd = (DATA.cups || [])[c[0]];
-    return cd ? `<span class="rankchip cupchip" title="${CORE.esc(cd.zh)}（CP 上限 ${cd.cp}，榜單共 ${cd.total} 型態）／資料 ${DATA.cupFetched} 撈取">${CORE.esc(cd.zh)} <b>#${c[1]}</b></span>` : '';
+    if (!cd) return '';
+    return `<a class="rankchip cupchip" href="${pvpRankUrl('zh', cupSlug(cd), cd.cp, f.id)}" target="_blank" rel="noopener noreferrer" title="${CORE.esc(cd.zh)}（CP 上限 ${cd.cp}，榜單共 ${cd.total} 型態）／資料 ${DATA.cupFetched} 撈取・點開 PvPokeTW 看這隻在此盃賽的排名（繁中）">${CORE.esc(cd.zh)} <b>#${c[1]}</b></a>`;
   }).join('');
+  const cupBestCtx = (f.cupR && f.cupR.length) ? cupCtx(f, f.cupR[0]) : null;
   const ivRefs = Object.keys(f.iv || {}).map(L => `<div class="ivbox">${LEAGUE_NAME[+L] || ''}<br><b style="font-variant-numeric:tabular-nums">${f.iv[L].slice(1).join('/')}</b><br><span style="font-size:10px">Lv${f.iv[L][0]}</span></div>`).join('') || '<span class="ivref">無資料</span>';
   const fast = (f.fm || []).map(m => `<span class="fast">${CORE.esc(m)}</span>`).join('');
   const charged = (f.cm || []).map(m => `<span class="charged">${CORE.esc(m)}</span>`).join('');
@@ -348,7 +402,7 @@ function openDetail(f) {
       · Max 條以快招命中累積（快招較有效率），模型假設「滿條 ≈ 25 次快招命中＋極巨招施放 2.5 秒」（GO GM 極巨招式模板 duration 一律 2500ms）；<br>
       · 這個排名同池比較「攻擊體質 × 屬性 STAB × 快招集條速度」；要撐完整場也參考有效體質。<br>
       ${f.dmg ? '· 超極巨化個體攻擊槽是專屬招式，威力天生比一般極巨攻擊高一階（同技能等級下）。目標相性由專屬屬性決定，不隨快招。' : ''}</div>
-      ${srcLine([['pokemondb 極巨清單', SRC.pokemondbMax], ['PokeMiners GameMaster', SRC.pminersGm]])}</div></details>`;
+      ${srcLine([['pokemondb 極巨清單', SRC.pokemondbMax], ['PokeMiners GameMaster（latest/）', SRC.pminersGm]])}</div></details>`;
   }
 
   // 「接下來該做什麼」：評級之外補動作指引（新手最想要、卻最缺的一塊）
@@ -372,7 +426,7 @@ function openDetail(f) {
     <img class="sprite${f.id.endsWith('_shadow') ? ' shadowicon' : ''}" src="${spriteOf(f)}" alt="${CORE.esc(f.zh)} 的遊戲內圖示" onerror="this.onerror=null;this.src='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${f.dex}.png'">
     <div class="vchip t${f.verdict.tier}" style="width:100%;display:block">${CORE.esc(f.verdict.tierName)}</div>
 
-    ${fold(true, '判定理由', null, `<ul class="why">${f.verdict.why.map(w => `<li>${CORE.esc(w)}</li>`).join('')}</ul>${srcLine([['PvPoke 排行榜', SRC.pvpRankings], ['PokeMiners GameMaster', SRC.pminersGm], ['pokemondb 極巨清單', SRC.pokemondbMax]])}`)}
+    ${fold(true, '判定理由', null, `<ul class="why">${f.verdict.why.map(w => `<li>${CORE.esc(w)}</li>`).join('')}</ul>${srcLine([...pvpSrc(f), ['PokeMiners GameMaster（latest/）', SRC.pminersGm], ['pokemondb 極巨清單', SRC.pokemondbMax]])}`)}
 
     ${fold(true, '接下來該做什麼', null, nextHtml)}
 
@@ -383,12 +437,13 @@ function openDetail(f) {
         <div><b>${CORE.esc(m.zlabel)}</b>・建議 IV／糖果需求比照一般進化<br>
         種族值 ${m.a}/${m.d}/${m.h} · ${m.t.map(typeBadge).join('')}<br>
         ${m.pve ? `PvE 估算：循環 DPS ${m.pve.dps}／強度前 ${(100 - m.pve.pct).toFixed(1)}%` : '無招式估算'}
-        <br><span style="color:var(--muted);font-size:11px">超級進化型態無法參加聯盟對戰</span></div></div>`).join('')}</div>${srcLine([['PvPoke GameMaster', SRC.pvpGm], ['PokeMiners GameMaster', SRC.pminersGm]])}`) : ''}
+        <br><span style="color:var(--muted);font-size:11px">超級進化型態無法參加聯盟對戰</span></div></div>`).join('')}</div>${srcLine([['PvPoke GameMaster（JSON）', SRC.pvpGm], ['PokeMiners GameMaster（latest/）', SRC.pminersGm]])}`) : ''}
 
-    ${fold(false, '對戰排名（PvPoke）', b ? (b.r <= 500 ? rankName(b.L) + ' #' + b.r : '聯盟榜後段') : '無名次', `<div class="chips">${rankChips || '未進入各聯賽排名'}</div>${srcLine([['PvPoke 排行榜', SRC.pvpRankings]])}`)}
+    ${fold(false, '對戰排名（PvPoke）', b ? (b.r <= 500 ? rankName(b.L) + ' #' + b.r : '聯盟榜後段') : '無名次', `<div class="chips">${rankChips || '未進入各聯賽排名'}</div>
+      ${b ? `<p class="muted" style="font-size:11px;margin:6px 0 0">點名次可開 PvPokeTW 對應聯盟的這隻排名（繁中）；英文原文見下方來源。</p>${srcLine(pvpSrc(f, leagueCtx(f, b.L)))}` : ''}`)}
 
     ${fold(false, '限制盃／特殊盃賽排名', (f.cupR && f.cupR.length) ? f.cupR.length + ' 項上榜' : '未上榜', `<div class="ivref" style="margin-bottom:8px">剛入坑可先<b>忽略這區</b>——這些是限定的活動賽制，看上面的普通聯盟名次就夠了。</div><div class="chips">${cupChips || '<span class="ivref">未進入任何現行盃賽榜單</span>'}</div>
-      <p class="muted" style="font-size:11px;margin:6px 0 0">榜單隨季度輪替，抓取日 ${DATA.cupFetched || '—'}</p>${srcLine([['PvPoke 排行榜', SRC.pvpRankings]])}`)}
+      <p class="muted" style="font-size:11px;margin:6px 0 0">榜單隨季度輪替，抓取日 ${DATA.cupFetched || '—'}${cupBestCtx ? '；點名次可開 PvPokeTW 對應盃賽的這隻排名。' : ''}</p>${srcLine(pvpSrc(f, cupBestCtx))}`)}
 
     ${fold(false, '道館／團體戰輸出估算（PvE）', f.pve ? '強度前 ' + (100 - f.pve.pct).toFixed(1).replace(/\.0$/, '') + '%' : null,
       (f.pve ? `<table class="stats">
@@ -403,15 +458,16 @@ function openDetail(f) {
         · <b>糖果便宜</b>：挑等級高的練即可——每點攻 IV 約只差 ±0.4% DPS。<br>
         · <b>糖果昂貴</b>（傳說、區域限定）：先留等級最高的，<b>等級相同</b>才比 IV。<br>
         · 攻 IV 影響較小但有傷害斷點；防／血 IV 影響能挨幾下。坦克位、高難 boss 戰可留高品質個體（如 14/15/15）。<br>
-        · <b>瓶蓋訓練</b>（2025-06 起）：銀蓋練單項、金蓋練全部；需 Good Buddy、暗影先淨化、365 天內完成，成本高別急著花。</div>
-      ${srcLine([['PokeMiners GameMaster', SRC.pminersGm]])}` : '無招式資料'))}
+        · <b>瓶蓋訓練</b>（2025-06 起）：銀蓋練單項、金蓋練全部；需 Good Buddy、暗影先淨化、365 天內完成，成本高別急著花。<br>
+        · 本站用 GO GM 循環 DPS 估算（可重現、和評級同一套資料）；想交叉看含耐久的 ER／TDO 排名，可點下方「PoGo Events PvE 屬性榜（英文）」。</div>
+      ${srcLine([['PokeMiners GameMaster（latest/）', SRC.pminersGm], ['PoGo Events PvE 屬性榜（英文；ER／TDO）', pveRefUrl(f)]])}` : '無招式資料'))}
 
     ${dmxHtml ? dmxHtml : ''}
 
     ${fold(false, '建議對戰個體值（PvPoke 預設 IV）', null, `<div class="ivref" style="margin-bottom:8px"><b>來源：PvPoke 預設 IV——模擬用，不是「體質真正第 1 名」</b>（R25）。這是 PvPoke 排行模擬時的預設輸入；若想知道該聯盟的體質真正第 1，用下方「IV 排名計算機」輸入 0/15/15 這類組合驗證。例：超級聯盟瑪力露麗的真正第 1 是 0/15/15（Lv45.5／CP1499），PvPoke 預設 4/15/13 實為第 215 名（本站同一套 4096 組枚舉重建，兩個結果都可重現）。<br><br>
       <b>為什麼 PvP 對戰的最好 IV 常是「攻低」？</b>對戰有 CP 上限：攻擊愈低，同一隻能升到的等級愈高、愈耐打——<b>3/14/12 不是差，是這隻在該聯盟裡最耐打的黃金組合</b>。<br>
       遊戲內看 IV：打開寶可夢 →「查看／評價」→ 三條評價條（滑桿樣式）＋上方星級，對應攻／防／血。</div><div class="ivlines">${ivRefs}</div>
-      <div class="ivref" style="margin-top:6px">格式＝攻/防/血，例如 15/15/15。輸入你的個體值就能算排名（真正的體質名次）↓</div>${srcLine([['PvPoke 排行榜（預設 IV）', SRC.pvpRankings]])}`)}
+      <div class="ivref" style="margin-top:6px">格式＝攻/防/血，例如 15/15/15。輸入你的個體值就能算排名（真正的體質名次）↓</div>${srcLine([...pvpSrc(f, ivCtx(f)), ['PvPoke GameMaster（defaultIVs）', SRC.pvpGm]])}`)}
 
     ${fold(false, 'IV 排名計算機', null,
       `<div class="ivref" style="margin-bottom:8px">IV＝個體值（每項 0–15、天生固定；只有淨化 +2 或瓶蓋訓練可補）。遊戲內怎麼看：見上一區的說明。</div>
@@ -423,7 +479,7 @@ function openDetail(f) {
       </div>
       <div class="ivref" style="margin-bottom:8px"><b>注意</b>：選「CP500」算的是 500 CP <b>格式總榜</b>（PvPoke 模擬的格式排名），<b>不是</b>現行小小盃盃規；現行小小盃的熱門人選請看「限制盃／特殊盃賽排名」。另外：這臺計算機衡量「<b>你手上這隻個體</b>」的相對體質，本站四級評級衡量的是「<b>這個物種／型態是否值得留</b>」——兩者是不同層級的問題，物種不值得留的話個體再漂亮也不用糾結。</div>
       <button id="ivGo">計算排名</button>
-      <div id="ivResult"></div>${srcLine([['PvPoke GameMaster', SRC.pvpGm], ['PokeMiners GameMaster', SRC.pminersGm]])}`)}
+      <div id="ivResult"></div>${srcLine([['PvPoke GameMaster（JSON）', SRC.pvpGm], ['PokeMiners GameMaster（latest/）', SRC.pminersGm]])}`)}
 
     ${fold(false, '種族值＆上限', null, `<table class="stats">
       <tr><td>種族值（天生固定，非個體值）攻/防/血</td><td>${f.a} / ${f.d} / ${f.h}</td></tr>
@@ -431,9 +487,9 @@ function openDetail(f) {
       ${(f.bulkPct >= 85) ? `<tr><td>守館體質</td><td>有效體質（HP×DEF）排行前 <b>${(100 - f.bulkPct).toFixed(1).replace(/\.0$/, '')}%</b>——能占守道館較久；但守館收益本來就低（金幣有上限／被淘汰就結束），只當參考指標</td></tr>` : ''}
       <tr><td>標籤</td><td>${CORE.esc(tags.map(t => tagNames[t] || t).concat(f.dmg ? ['超極巨化'] : f.dm ? [(f.dmx && f.dmx.mode === 'special') ? 'Max 特殊參戰（不能 Dynamax）' : '極巨化'] : []).join('、')) || '一般'}</td></tr>
       ${f.li ? '<tr><td></td><td>⚠ 超級聯盟禁入（PvPoke 列此形態在超級聯盟對戰不可使用，因此榜單不會有它的超級聯盟名次；其他聯盟不受影響）</td></tr>' : ''}
-    </table>${srcLine([['PvPoke GameMaster', SRC.pvpGm], ['PokeMiners GameMaster', SRC.pminersGm]])}`)}
+    </table>${srcLine([['PvPoke GameMaster（JSON）', SRC.pvpGm], ['PokeMiners GameMaster（latest/）', SRC.pminersGm]])}`)}
 
-    ${fold(true, '招式與推薦帶法', null, `<div class="moves">${fast}${charged}</div>${recHtml}${maxBlock}${srcLine([['PvPoke GameMaster', SRC.pvpGm], ['PvPoke 排行榜', SRC.pvpRankings], ['PokeMiners GameMaster', SRC.pminersGm]])}`)}
+    ${fold(true, '招式與推薦帶法', null, `<div class="moves">${fast}${charged}</div>${recHtml}${maxBlock}${srcLine([['PvPoke GameMaster（JSON）', SRC.pvpGm], ...pvpSrc(f), ['PokeMiners GameMaster（latest/）', SRC.pminersGm]])}`)}
 
     <section><h3>我的收藏</h3>
       <button class="markBtn" id="markBtn">${marks[f.id] ? '✓ 已標記：' + marks[f.id] + '（再點一次取消）' : '標記這隻（點擊循環：保留 → 可送 → 已送）'}</button>
