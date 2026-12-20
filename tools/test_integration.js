@@ -15,7 +15,7 @@
  *          特殊參戰者兩者皆不適用（無限定詞＋warning）
  *   - R10：parse_max 合併語意——先 D-Max 後 G-Max 也能補上 dmg（順序反轉不變）
  * 用法：node tools/test_integration.js（需先 node tools/build_data.js）
- * 目前 126 項。
+ * 目前 131 項。
  */
 const fs = require('fs');
 const os = require('os');
@@ -444,14 +444,40 @@ console.log('\n[招式譯名／來源] 全部招式與引用為繁中、來源�
   const eternatusWhy = form('eternatus').verdict.why.join('\n');
   const whyEnMoves = d.forms.flatMap(x => x.verdict.why || []).filter(w => /Dynamax Cannon|Behemoth Blade|Behemoth Bash/.test(w));
   t('判定理由的招式名為繁中（無極汰那寫「極巨炮」）', eternatusWhy.includes('極巨炮') && whyEnMoves.length === 0, whyEnMoves.slice(0, 2).join(' | '));
-  t('詳細頁來源連結 helper：target=_blank + rel=noopener noreferrer', /const srcLine = items => `<p class="srcline">資料來源：/.test(appSrc) && appSrc.includes('target="_blank" rel="noopener noreferrer"'));
-  t('來源連結涵蓋 PvPoke 排行榜／GameMaster、PokeMiners GameMaster、pokemondb 極巨清單', ['https://pvpoke.com/rankings/', 'https://pvpoke.com/data/gamemaster.json', 'https://github.com/PokeMiners/game_masters', 'https://pokemondb.net/go/dynamax-attackers'].every(u => appSrc.includes(u)));
+  t('詳細頁來源連結 helper：target=_blank + rel=noopener noreferrer＋標籤／URL 跳脫', /const srcLine = items => !items\.length \? '' : `<p class="srcline">資料來源：/.test(appSrc) && appSrc.includes('href="${CORE.esc(url)}" target="_blank" rel="noopener noreferrer">${CORE.esc(label)}</a>'));
+  t('來源連結涵蓋 PvPokeTW／PvPoke deep link 基準、GameMaster、PokeMiners latest、pokemondb 極巨表、PoGo Events 屬性榜', [
+    "zh: 'https://pvpoketw.com', en: 'https://pvpoke.com'", 'https://pvpoke.com/data/gamemaster.json',
+    'https://github.com/PokeMiners/game_masters/tree/master/latest', 'https://pokemondb.net/go/dynamax-attackers#go-dynamax',
+    'https://pogoevents.app/en/rankings',
+  ].every(u => appSrc.includes(u)));
+  const pvpHelperOk = appSrc.includes("const PVP_SITE = { zh: 'https://pvpoketw.com', en: 'https://pvpoke.com' };")
+    && appSrc.includes('/rankings/${cup}/${cp}/overall/${encodeURIComponent(id)}/')
+    && appSrc.includes("items.push([`PvPoke ${name}（英文）`, pvpRankUrl('en', c.cup, c.cp, c.id)]);");
+  t('PvP deep link helper 依盃賽／聯盟／型態產生繁中 PvPokeTW 與英文 PvPoke 排名 URL', pvpHelperOk);
+  const strictCtxOk = appSrc.includes("const c = ctx === undefined ? pvpCtx(f) : ctx;")
+    && appSrc.includes('if (!c) return [];')
+    && appSrc.includes('return L ? leagueCtx(f, L) : null;')
+    && appSrc.includes("srcLine(pvpSrc(f, leagueCtx(f, b.L)))")
+    && appSrc.includes('srcLine(pvpSrc(f, cupBestCtx))')
+    && !/pvpRankingsZh|pvpRankingsEn/.test(appSrc)
+    && appSrc.includes("const srcLine = items => !items.length ? '' : `<p class=\"srcline\">");
+  t('無榜位時不回退通用排行榜首頁（聯盟／限制盃／IV context 嚴格對應，空來源列不輸出）', strictCtxOk);
+  const chipLinkOk = appSrc.includes("class=\"rankchip\" href=\"${pvpRankUrl('zh', 'all', L, f.id)}\" target=\"_blank\" rel=\"noopener noreferrer\"")
+    && appSrc.includes("class=\"rankchip cupchip\" href=\"${pvpRankUrl('zh', cupSlug(cd), cd.cp, f.id)}\" target=\"_blank\" rel=\"noopener noreferrer\"");
+  t('聯賽名次與限制盃名次本身可點開對應的 PvPokeTW 排名（外開安全）', chipLinkOk);
+  const cupRaw = JSON.parse(fs.readFileSync('data/cup_rankings.json', 'utf8'));
+  const cupSlugOk = d.cups.length > 0 && d.cups.every(c => {
+    const raw = cupRaw.cups.find(x => x.key === c.k);
+    return raw && c.k.slice(0, c.k.length - String(c.cp).length - 1) === raw.cup;
+  });
+  t('限制盃 slug 可由 key 去掉 _cp 後綴還原（前端 cupSlug 同規則）', cupSlugOk);
+  t('PvE 來源附 PoGo Events 英文屬性榜 deep link（依最佳蓄力招屬性）', appSrc.includes("pgoeRankings: 'https://pogoevents.app/en/rankings'") && appSrc.includes('function pveRefUrl(f)') && appSrc.includes('attackers-${t}') && appSrc.includes('PoGo Events PvE 屬性榜（英文；ER／TDO）'));
   t('詳細頁各大區塊附來源（判定理由／排名／PvE／極巨戰／招式／種族值）', (appSrc.match(/\$\{srcLine\(/g) || []).length >= 10 && appSrc.includes('const SRC = {'));
   t('PvE 說明已精簡（短列版保留重點、不含舊長段）', appSrc.includes('DPS 是長期循環估算') && appSrc.includes('成本高別急著花') && !appSrc.includes('不用為了挑 IV 傷腦筋') && !appSrc.includes('別一律挑攻防血滿以外的送'));
   const html = fs.readFileSync('site/index.html', 'utf8');
-  t('新手指南 PvPoke 名詞附官方連結（外開安全）', /<li><b>PvPoke<\/b>＝<a href="https:\/\/pvpoke\.com\/rankings\/" target="_blank" rel="noopener noreferrer">/.test(html));
+  t('新手指南 PvPoke 名詞附繁中 PvPokeTW 與英文原文連結（外開安全）', /<li><b>PvPoke／PvPokeTW<\/b>＝<a href="https:\/\/pvpoketw\.com\/rankings\/" target="_blank" rel="noopener noreferrer">繁中對戰排行<\/a>／<a href="https:\/\/pvpoke\.com\/rankings\/" target="_blank" rel="noopener noreferrer">英文原文<\/a>/.test(html));
   const css = fs.readFileSync('site/css/style.css', 'utf8');
-  t('來源列有樣式（#detail .srcline）', /#detail \.srcline/.test(css) && /#detail \.srcline a/.test(css));
+  t('來源列與可點名次有樣式（#detail .srcline、a.rankchip）', /#detail \.srcline/.test(css) && /#detail \.srcline a/.test(css) && /a\.rankchip \{/.test(css) && /a\.rankchip:hover/.test(css));
 }
 
 console.log(`\n==========\n整合測試：${pass} 通過 / ${fail} 失敗`);

@@ -223,6 +223,9 @@ table.stats td:last-child b { color: var(--text); }
 .rankchip b { color: var(--accent); }
 .rankchip.cupchip { background: #3a2c50; border: 1px solid #6b4fa0; }
 .rankchip.cupchip b { color: #d3b6ff; }
+a.rankchip { color: var(--text); text-decoration: none; }
+a.rankchip:hover, a.rankchip:focus-visible { background: #3a4663; text-decoration: underline; text-underline-offset: 2px; }
+a.rankchip.cupchip:hover, a.rankchip.cupchip:focus-visible { background: #49376a; }
 .why { font-size: 13px; line-height: 1.7; padding-left: 18px; margin: 0; }
 .why li { margin-bottom: 3px; }
 .why li::marker { color: var(--accent); }
